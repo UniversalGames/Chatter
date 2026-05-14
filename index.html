@@ -2,8 +2,8 @@
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
-  <title>Chatter</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Chatter - Connect & Chat</title>
   
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -13,822 +13,841 @@
       theme: {
         extend: {
           colors: {
-            wa: {
-              dark: '#111b21',
-              darker: '#0b141a',
-              panel: '#202c33',
-              light: '#2a3942',
-              hover: '#374248',
-              green: '#00a884',
-              teal: '#005c4b',
-              message: '#005c4b',
-              sent: '#005c4b',
-              received: '#202c33',
+            chat: {
+              bg: '#0a0a0f',
+              surface: '#12121a',
+              panel: '#1a1a25',
+              border: '#252535',
+              hover: '#1e1e2e',
+              accent: '#6366f1',
+              accentHover: '#5558e6',
+              green: '#22c55e',
+              red: '#ef4444',
+              text: '#e4e4e7',
+              muted: '#71717a',
             }
-          },
-          fontFamily: {
-            sans: ['Segoe UI', 'Helvetica Neue', 'Arial', 'sans-serif'],
           }
         }
       }
     }
   </script>
   
-  <!-- Font Awesome Icons -->
+  <!-- Font Awesome -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   
-  <!-- CryptoJS for Encryption -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+  <!-- CryptoJS -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
   
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     
     body {
-      font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
-      background: #0b141a;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0a0a0f;
       height: 100vh;
+      height: 100dvh;
       overflow: hidden;
+      color: #e4e4e7;
+      user-select: none;
+      -webkit-user-select: none;
+      position: fixed;
+      width: 100%;
     }
     
-    /* Custom scrollbar */
-    ::-webkit-scrollbar {
-      width: 6px;
+    ::-webkit-scrollbar { width: 0; height: 0; }
+    
+    /* Screen transitions */
+    .screen {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      will-change: transform;
     }
     
-    ::-webkit-scrollbar-track {
-      background: transparent;
+    .screen-hidden-left {
+      transform: translateX(-100%);
     }
     
-    ::-webkit-scrollbar-thumb {
-      background: #374248;
-      border-radius: 3px;
+    .screen-hidden-right {
+      transform: translateX(100%);
     }
     
-    ::-webkit-scrollbar-thumb:hover {
-      background: #4a5568;
+    .screen-visible {
+      transform: translateX(0);
     }
     
-    /* Glass sidebar */
-    .glass-sidebar {
-      background: rgba(17, 27, 33, 0.98);
-      backdrop-filter: blur(10px);
+    /* Message bubbles */
+    .msg-sent {
+      background: #6366f1;
+      border-radius: 16px 4px 16px 16px;
     }
     
-    /* Chat message bubbles */
-    .message-sent {
-      background: #005c4b;
-      border-radius: 8px 0 8px 8px;
+    .msg-received {
+      background: #1a1a25;
+      border-radius: 4px 16px 16px 16px;
+      border: 1px solid #252535;
     }
     
-    .message-received {
-      background: #202c33;
-      border-radius: 0 8px 8px 8px;
-    }
-    
-    /* Online indicator */
+    /* Online dot */
     .online-dot {
-      width: 10px;
-      height: 10px;
-      background: #00a884;
+      width: 10px; height: 10px;
+      background: #22c55e;
       border-radius: 50%;
-      border: 2px solid #111b21;
+      border: 2px solid #12121a;
+      position: absolute;
+      bottom: 0; right: 0;
     }
     
-    /* Typing animation */
-    @keyframes typing {
+    /* Typing dots */
+    .typing-dot {
+      animation: pulse 1.4s infinite;
+      display: inline-block;
+    }
+    .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+    
+    @keyframes pulse {
       0%, 100% { opacity: 0.3; }
       50% { opacity: 1; }
     }
     
-    .typing-dot {
-      animation: typing 1.4s infinite;
+    /* Badge */
+    .badge {
+      background: #ef4444;
+      color: #fff;
+      font-size: 10px;
+      min-width: 18px;
+      height: 18px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      position: absolute;
+      top: -2px;
+      right: -4px;
     }
     
-    .typing-dot:nth-child(2) {
-      animation-delay: 0.2s;
+    /* Modal overlay */
+    .modal-overlay {
+      background: rgba(0,0,0,0.85);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
     }
     
-    .typing-dot:nth-child(3) {
-      animation-delay: 0.4s;
+    /* Footer */
+    .app-footer {
+      font-size: 10px;
+      color: #52525b;
+      text-align: center;
+      padding: 6px;
+      border-top: 1px solid #1a1a25;
     }
     
-    /* Read receipt ticks */
-    .tick-blue {
-      color: #53bdeb;
+    /* Input styles */
+    input, textarea, select {
+      outline: none;
+      -webkit-appearance: none;
     }
     
-    /* Pulse for notification */
-    @keyframes pulse-notify {
-      0% { box-shadow: 0 0 0 0 rgba(0, 168, 132, 0.4); }
-      70% { box-shadow: 0 0 0 10px rgba(0, 168, 132, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(0, 168, 132, 0); }
-    }
-    
-    .pulse-notify {
-      animation: pulse-notify 2s infinite;
-    }
+    /* Safe area for notch phones */
+    .safe-top { padding-top: env(safe-area-inset-top); }
+    .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
   </style>
 </head>
-<body class="h-screen flex flex-col">
+<body class="h-full">
   
-  <!-- ============ AUTH SCREEN ============ -->
-  <div id="authScreen" class="flex-1 flex items-center justify-center bg-wa-darker p-4">
-    <div class="text-center max-w-md w-full">
-      <div class="mb-8">
-        <div class="w-24 h-24 bg-wa-green rounded-full mx-auto flex items-center justify-center mb-6 shadow-2xl">
-          <i class="fas fa-comment-dots text-white text-4xl"></i>
-        </div>
-        <h1 class="text-4xl font-light text-white mb-2">Chatter</h1>
-        <p class="text-gray-400">Send and receive messages securely</p>
+  <!-- ============ SCREEN 1: AUTH ============ -->
+  <div id="authScreen" class="screen screen-visible flex flex-col items-center justify-center p-6 bg-chat-bg z-10">
+    <div class="text-center w-full max-w-xs">
+      <div class="w-20 h-20 bg-gradient-to-br from-chat-accent to-purple-600 rounded-2xl mx-auto flex items-center justify-center mb-4 shadow-2xl">
+        <i class="fas fa-comments text-white text-3xl"></i>
       </div>
+      <h1 class="text-3xl font-black text-white mb-1">Chatter</h1>
+      <p class="text-chat-muted text-sm mb-8">Connect & Chat Securely</p>
       
-      <button id="googleLoginBtn" class="w-full bg-white hover:bg-gray-100 text-gray-900 px-6 py-4 rounded-xl font-medium transition-all flex items-center justify-center gap-3 shadow-lg">
-        <i class="fab fa-google text-red-500 text-xl"></i>
-        <span>Sign in with Google</span>
+      <button id="googleLoginBtn" class="w-full bg-white hover:bg-gray-50 text-gray-900 px-5 py-3.5 rounded-xl font-semibold transition-all flex items-center justify-center gap-3 shadow-lg text-sm active:scale-95">
+        <i class="fab fa-google text-red-500 text-lg"></i>
+        Sign in with Google
       </button>
       
-      <p class="text-gray-500 text-xs mt-6">
-        <i class="fas fa-lock mr-1"></i>End-to-end encrypted
+      <p class="text-chat-muted text-xs mt-4">
+        <i class="fas fa-shield-alt mr-1"></i>End-to-end encrypted
       </p>
+      <p class="text-chat-muted text-xs mt-6">© 2024 Chatter. All rights reserved by Aryan / UniversalGames.</p>
     </div>
   </div>
   
-  <!-- ============ USERNAME SETUP SCREEN ============ -->
-  <div id="usernameScreen" class="hidden flex-1 flex items-center justify-center bg-wa-darker p-4">
-    <div class="glass-sidebar rounded-2xl p-8 max-w-md w-full text-center border border-wa-light/20">
-      <div class="w-20 h-20 bg-wa-green rounded-full mx-auto flex items-center justify-center mb-4">
-        <i class="fas fa-user-edit text-white text-2xl"></i>
+  <!-- ============ SCREEN 2: USERNAME SETUP ============ -->
+  <div id="usernameScreen" class="screen screen-hidden-right flex flex-col items-center justify-center p-6 bg-chat-bg z-20">
+    <div class="w-full max-w-xs text-center">
+      <div class="w-16 h-16 bg-chat-accent rounded-xl mx-auto flex items-center justify-center mb-4">
+        <i class="fas fa-at text-white text-2xl"></i>
       </div>
-      <h2 class="text-2xl font-semibold text-white mb-2">Choose Your Username</h2>
-      <p class="text-gray-400 text-sm mb-6">This is how others will find you</p>
+      <h2 class="text-xl font-bold text-white mb-1">Choose Username</h2>
+      <p class="text-chat-muted text-xs mb-5">This will be your display name</p>
       
       <input type="text" id="usernameInput" placeholder="e.g., john_doe" 
-             class="w-full bg-wa-panel border border-wa-light text-white rounded-xl px-4 py-3 focus:outline-none focus:border-wa-green transition-all mb-4 text-center"
-             maxlength="20">
-      <p id="usernameError" class="text-red-400 text-xs mb-4 hidden"></p>
+             class="w-full bg-chat-panel border border-chat-border text-white rounded-xl px-4 py-3 focus:border-chat-accent transition-all mb-3 text-center text-sm"
+             maxlength="20" autocomplete="off" autocorrect="off">
+      <p id="usernameError" class="text-red-400 text-xs mb-3 hidden"></p>
       
-      <button id="saveUsernameBtn" class="w-full bg-wa-green hover:bg-wa-teal text-white py-3 rounded-xl font-medium transition-all">
+      <button id="saveUsernameBtn" class="w-full bg-chat-accent hover:bg-chat-accentHover text-white py-3 rounded-xl font-semibold transition-all text-sm active:scale-95">
         <i class="fas fa-check mr-2"></i>Save & Continue
       </button>
     </div>
   </div>
   
-  <!-- ============ MAIN APP ============ -->
-  <div id="mainApp" class="hidden flex-1 flex overflow-hidden">
-    
-    <!-- ===== SIDEBAR ===== -->
-    <div class="glass-sidebar w-full md:w-96 lg:w-[420px] flex flex-col border-r border-wa-light/20 h-full">
-      <!-- Sidebar Header -->
-      <div class="p-3 bg-wa-panel flex items-center justify-between">
-        <img id="sidebarAvatar" src="" alt="" class="w-10 h-10 rounded-full cursor-pointer" onclick="showProfileModal()">
-        <div class="flex gap-3">
-          <button onclick="showAddFriendModal()" class="text-gray-300 hover:text-white transition-colors p-2" title="Add Friend">
-            <i class="fas fa-user-plus"></i>
-          </button>
-          <button onclick="showAdminPanel()" id="adminBtn" class="hidden text-gray-300 hover:text-wa-green transition-colors p-2" title="Admin Panel">
-            <i class="fas fa-shield-alt"></i>
-          </button>
-          <button id="logoutBtnMain" class="text-gray-300 hover:text-red-400 transition-colors p-2" title="Logout">
-            <i class="fas fa-sign-out-alt"></i>
-          </button>
-        </div>
+  <!-- ============ SCREEN 3: MAIN CONTACTS LIST ============ -->
+  <div id="contactsScreen" class="screen screen-hidden-right flex flex-col bg-chat-bg z-30">
+    <!-- Header -->
+    <div class="safe-top bg-chat-surface border-b border-chat-border px-4 py-3 flex items-center gap-3">
+      <img id="contactsAvatar" src="" alt="" class="w-9 h-9 rounded-full flex-shrink-0" onclick="showProfileModal()">
+      <div class="flex-1 min-w-0" onclick="showProfileModal()">
+        <p id="contactsUsername" class="text-white text-sm font-semibold"></p>
+        <p class="text-chat-muted text-xs">Chatter</p>
       </div>
-      
-      <!-- Search -->
-      <div class="p-2">
-        <div class="relative">
-          <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
-          <input type="text" id="chatSearchInput" placeholder="Search or start new chat" 
-                 class="w-full bg-wa-light text-white rounded-lg py-2 pl-12 pr-4 text-sm focus:outline-none focus:ring-1 focus:ring-wa-green">
-        </div>
-      </div>
-      
-      <!-- Chat List -->
-      <div id="chatList" class="flex-1 overflow-y-auto">
-        <p class="text-center text-gray-500 py-8 text-sm">Loading conversations...</p>
+      <div class="flex gap-1">
+        <button onclick="toggleNotifications()" class="relative text-chat-muted hover:text-white p-2 transition-colors">
+          <i class="fas fa-bell"></i>
+          <span id="notifBadge" class="badge hidden">0</span>
+        </button>
+        <button id="adminBtn" class="hidden text-chat-muted hover:text-chat-accent p-2 transition-colors" onclick="showAdminPanel()">
+          <i class="fas fa-shield-alt"></i>
+        </button>
+        <button onclick="handleLogout()" class="text-chat-muted hover:text-red-400 p-2 transition-colors">
+          <i class="fas fa-sign-out-alt"></i>
+        </button>
       </div>
     </div>
     
-    <!-- ===== CHAT AREA ===== -->
-    <div class="hidden md:flex flex-1 flex-col bg-wa-dark h-full" id="chatArea">
-      <!-- Default state -->
-      <div id="defaultChat" class="flex-1 flex flex-col items-center justify-center text-center p-8">
-        <div class="w-32 h-32 bg-wa-panel rounded-full flex items-center justify-center mb-6">
-          <i class="fas fa-comments text-5xl text-gray-500"></i>
-        </div>
-        <h2 class="text-2xl font-light text-gray-300 mb-2">Chatter</h2>
-        <p class="text-gray-500 text-sm max-w-md">
-          Select a conversation to start chatting.<br>
-          All messages are end-to-end encrypted.
-        </p>
+    <!-- Notifications Panel -->
+    <div id="notificationsPanel" class="hidden border-b border-chat-border max-h-48 overflow-y-auto bg-chat-surface">
+      <div class="p-3 border-b border-chat-border flex items-center justify-between">
+        <h3 class="text-white text-xs font-semibold">Friend Requests</h3>
+        <button onclick="toggleNotifications()" class="text-chat-muted hover:text-white text-sm">&times;</button>
       </div>
-      
-      <!-- Active Chat -->
-      <div id="activeChat" class="hidden flex-1 flex flex-col">
-        <!-- Chat Header -->
-        <div class="p-3 bg-wa-panel flex items-center gap-3">
-          <img id="chatAvatar" src="" alt="" class="w-10 h-10 rounded-full">
-          <div class="flex-1">
-            <h3 id="chatName" class="text-white font-medium"></h3>
-            <p id="chatStatus" class="text-gray-400 text-xs">offline</p>
-          </div>
-          <button onclick="closeChat()" class="text-gray-400 hover:text-white p-2">
-            <i class="fas fa-times"></i>
-          </button>
-        </div>
-        
-        <!-- Messages -->
-        <div id="messagesContainer" class="flex-1 overflow-y-auto p-4 space-y-2 bg-[#0b141a] bg-opacity-90" style="background-image: url('data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22400%22 height=%22400%22><path d=%22M0 0h400v400H0z%22 fill=%22%230b141a%22 opacity=%220.3%22/></svg>');">
-          <p class="text-center text-gray-500 text-xs py-4">
-            <i class="fas fa-lock mr-1"></i>Messages are end-to-end encrypted
-          </p>
-        </div>
-        
-        <!-- Typing indicator -->
-        <div id="typingIndicator" class="hidden px-4 py-1 text-gray-400 text-xs italic">
-          <span class="inline-flex gap-0.5">
-            <span class="typing-dot">•</span>
-            <span class="typing-dot">•</span>
-            <span class="typing-dot">•</span>
-          </span>
-          Typing...
-        </div>
-        
-        <!-- Message Input -->
-        <div class="p-3 bg-wa-panel flex items-center gap-3">
-          <button class="text-gray-400 hover:text-white p-2">
-            <i class="far fa-smile text-xl"></i>
-          </button>
-          <input type="text" id="messageInput" placeholder="Type a message" 
-                 class="flex-1 bg-wa-light text-white rounded-lg px-4 py-2.5 focus:outline-none text-sm"
-                 onkeydown="if(event.key==='Enter') sendMessage()">
-          <button onclick="sendMessage()" class="text-gray-400 hover:text-wa-green p-2">
-            <i class="fas fa-paper-plane text-xl"></i>
-          </button>
-        </div>
+      <div id="notificationsList" class="p-2 space-y-1">
+        <p class="text-chat-muted text-xs text-center py-4">No requests</p>
       </div>
     </div>
+    
+    <!-- Search -->
+    <div class="p-3">
+      <div class="relative">
+        <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-chat-muted text-xs"></i>
+        <input type="text" id="contactSearch" placeholder="Search contacts..." 
+               class="w-full bg-chat-panel text-white rounded-lg py-2.5 pl-9 pr-3 text-sm focus:ring-1 focus:ring-chat-accent">
+      </div>
+    </div>
+    
+    <!-- Contacts List -->
+    <div id="contactsList" class="flex-1 overflow-y-auto">
+      <p class="text-chat-muted text-xs text-center py-8">Loading...</p>
+    </div>
+    
+    <!-- Add Friend FAB -->
+    <button onclick="showAddFriendModal()" class="absolute bottom-6 right-6 bg-chat-accent text-white w-14 h-14 rounded-full shadow-2xl flex items-center justify-center active:scale-90 transition-transform z-40" style="bottom: calc(24px + env(safe-area-inset-bottom));">
+      <i class="fas fa-user-plus text-xl"></i>
+    </button>
+    
+    <!-- Footer -->
+    <div class="app-footer safe-bottom">© 2024 Chatter. All rights reserved by Aryan / UniversalGames.</div>
   </div>
   
-  <!-- ============ ADD FRIEND MODAL ============ -->
-  <div id="addFriendModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-    <div class="bg-wa-panel rounded-2xl p-6 max-w-md w-full border border-wa-light/20">
-      <h3 class="text-xl font-semibold text-white mb-4">Add Friend</h3>
-      <input type="text" id="friendUsernameInput" placeholder="Enter username" 
-             class="w-full bg-wa-light text-white rounded-lg px-4 py-3 focus:outline-none focus:ring-1 focus:ring-wa-green mb-4">
-      <button onclick="addFriend()" class="w-full bg-wa-green hover:bg-wa-teal text-white py-3 rounded-lg font-medium transition-all">
-        <i class="fas fa-user-plus mr-2"></i>Add Friend
+  <!-- ============ SCREEN 4: CHAT SCREEN ============ -->
+  <div id="chatScreen" class="screen screen-hidden-right flex flex-col bg-chat-bg z-40">
+    <!-- Chat Header -->
+    <div class="safe-top bg-chat-surface border-b border-chat-border px-3 py-2 flex items-center gap-2">
+      <button onclick="goBackToContacts()" class="text-chat-muted hover:text-white p-1.5 transition-colors">
+        <i class="fas fa-arrow-left text-lg"></i>
       </button>
-      <button onclick="closeModal('addFriendModal')" class="w-full mt-2 text-gray-400 hover:text-white py-2 transition-colors">Cancel</button>
+      <img id="chatAvatar" src="" alt="" class="w-9 h-9 rounded-full flex-shrink-0" onclick="viewContactProfile()">
+      <div class="flex-1 min-w-0" onclick="viewContactProfile()">
+        <h3 id="chatName" class="text-white text-sm font-semibold truncate"></h3>
+        <p id="chatStatus" class="text-chat-muted text-xs">online</p>
+      </div>
+      <button onclick="toggleChatMenu(event)" class="text-chat-muted hover:text-white p-1.5 transition-colors relative">
+        <i class="fas fa-ellipsis-v"></i>
+        <!-- Context Menu -->
+        <div id="chatMenu" class="hidden absolute right-0 top-full mt-1 bg-chat-panel border border-chat-border rounded-xl shadow-2xl w-40 py-1 z-50">
+          <button onclick="viewContactProfile()" class="w-full text-left px-4 py-2.5 text-white text-xs flex items-center gap-2 hover:bg-chat-hover">
+            <i class="fas fa-user"></i>View Profile
+          </button>
+          <button onclick="blockContact()" class="w-full text-left px-4 py-2.5 text-white text-xs flex items-center gap-2 hover:bg-chat-hover">
+            <i class="fas fa-ban"></i><span id="blockBtnText">Block</span>
+          </button>
+          <button onclick="unfriendContact()" class="w-full text-left px-4 py-2.5 text-red-400 text-xs flex items-center gap-2 hover:bg-chat-hover">
+            <i class="fas fa-user-minus"></i>Unfriend
+          </button>
+        </div>
+      </button>
+    </div>
+    
+    <!-- Messages -->
+    <div id="messagesContainer" class="flex-1 overflow-y-auto px-3 py-2 space-y-1">
+      <p class="text-center text-chat-muted text-xs py-4">
+        <i class="fas fa-lock mr-1"></i>End-to-end encrypted
+      </p>
+    </div>
+    
+    <!-- Typing -->
+    <div id="typingIndicator" class="hidden px-4 py-1 text-chat-muted text-xs">
+      <span class="typing-dot">●</span>
+      <span class="typing-dot">●</span>
+      <span class="typing-dot">●</span>
+      typing...
+    </div>
+    
+    <!-- Input -->
+    <div class="safe-bottom bg-chat-surface border-t border-chat-border px-2 py-2 flex items-center gap-2">
+      <input type="text" id="messageInput" placeholder="Message..." 
+             class="flex-1 bg-chat-panel text-white rounded-full px-4 py-2.5 text-sm focus:ring-1 focus:ring-chat-accent"
+             onkeydown="if(event.key==='Enter') sendMessage()" autocomplete="off">
+      <button onclick="sendMessage()" class="text-chat-accent p-2 active:scale-90 transition-transform flex-shrink-0">
+        <i class="fas fa-paper-plane text-lg"></i>
+      </button>
     </div>
   </div>
   
-  <!-- ============ PROFILE MODAL ============ -->
-  <div id="profileModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-    <div class="bg-wa-panel rounded-2xl p-6 max-w-md w-full border border-wa-light/20 text-center">
-      <img id="profileAvatar" src="" alt="" class="w-24 h-24 rounded-full mx-auto mb-4">
-      <h3 id="profileName" class="text-xl font-semibold text-white mb-1"></h3>
-      <p id="profileUsername" class="text-gray-400 text-sm mb-4"></p>
+  <!-- ============ MODALS ============ -->
+  
+  <!-- Add Friend Modal -->
+  <div id="addFriendModal" class="hidden fixed inset-0 z-50 modal-overlay flex items-center justify-center p-4" onclick="if(event.target===this) closeModal('addFriendModal')">
+    <div class="bg-chat-surface rounded-2xl p-5 w-full max-w-sm border border-chat-border animate-fade-in" onclick="event.stopPropagation()">
+      <h3 class="text-lg font-bold text-white mb-4">Add Friend</h3>
+      <input type="text" id="friendUsernameInput" placeholder="Enter username..." 
+             class="w-full bg-chat-panel border border-chat-border text-white rounded-xl px-4 py-3 focus:border-chat-accent transition-all mb-3 text-sm">
+      <div id="searchResult" class="mb-3 hidden"></div>
+      <button onclick="searchUser()" class="w-full bg-chat-accent hover:bg-chat-accentHover text-white py-3 rounded-xl font-semibold transition-all text-sm mb-2 active:scale-95">
+        <i class="fas fa-search mr-2"></i>Search
+      </button>
+      <button onclick="closeModal('addFriendModal')" class="w-full text-chat-muted hover:text-white py-2 transition-colors text-sm">Cancel</button>
+    </div>
+  </div>
+  
+  <!-- Profile Modal -->
+  <div id="profileModal" class="hidden fixed inset-0 z-50 modal-overlay flex items-center justify-center p-4" onclick="if(event.target===this) closeModal('profileModal')">
+    <div class="bg-chat-surface rounded-2xl p-5 w-full max-w-sm border border-chat-border text-center animate-fade-in" onclick="event.stopPropagation()">
+      <img id="profileAvatarImg" src="" alt="" class="w-20 h-20 rounded-full mx-auto mb-3 object-cover border-2 border-chat-accent">
+      <h3 id="profileUsernameText" class="text-lg font-bold text-white"></h3>
+      <p class="text-chat-muted text-xs mb-4">Your Profile</p>
       
       <div class="space-y-3 text-left">
         <div>
-          <label class="text-gray-300 text-sm block mb-1">Avatar URL</label>
-          <input type="text" id="profileAvatarInput" class="w-full bg-wa-light text-white rounded-lg px-3 py-2 text-sm focus:outline-none">
+          <label class="text-chat-muted text-xs block mb-1">Profile Picture URL</label>
+          <input type="text" id="profileAvatarInput" class="w-full bg-chat-panel border border-chat-border text-white rounded-lg px-3 py-2 text-xs focus:border-chat-accent" placeholder="https://...">
         </div>
         <div>
-          <label class="text-gray-300 text-sm block mb-1">Bio</label>
-          <textarea id="profileBioInput" rows="2" class="w-full bg-wa-light text-white rounded-lg px-3 py-2 text-sm focus:outline-none resize-none"></textarea>
+          <label class="text-chat-muted text-xs block mb-1">Bio</label>
+          <textarea id="profileBioInput" rows="2" class="w-full bg-chat-panel border border-chat-border text-white rounded-lg px-3 py-2 text-xs focus:border-chat-accent resize-none" placeholder="About you..."></textarea>
         </div>
       </div>
       
-      <button onclick="updateProfile()" class="w-full bg-wa-green hover:bg-wa-teal text-white py-3 rounded-lg font-medium transition-all mt-4">
-        <i class="fas fa-save mr-2"></i>Save Profile
+      <button onclick="updateProfile()" class="w-full bg-chat-accent hover:bg-chat-accentHover text-white py-3 rounded-xl font-semibold transition-all text-sm mt-4 active:scale-95">
+        <i class="fas fa-save mr-2"></i>Save
       </button>
-      <button onclick="closeModal('profileModal')" class="w-full mt-2 text-gray-400 hover:text-white py-2 transition-colors">Cancel</button>
+      <button onclick="closeModal('profileModal')" class="w-full text-chat-muted hover:text-white py-2 transition-colors text-sm mt-1">Cancel</button>
     </div>
   </div>
   
-  <!-- ============ ADMIN PANEL ============ -->
-  <div id="adminPanel" class="hidden fixed inset-0 z-50 bg-black/90 flex">
-    <div class="bg-wa-darker w-full max-w-4xl mx-auto flex flex-col h-full border-l border-r border-wa-light/20">
-      <!-- Admin Header -->
-      <div class="p-4 bg-wa-panel flex items-center justify-between">
-        <h2 class="text-xl font-semibold text-white">
-          <i class="fas fa-shield-alt text-wa-green mr-2"></i>Admin Panel
-        </h2>
-        <button onclick="closeAdminPanel()" class="text-gray-400 hover:text-white text-xl">&times;</button>
+  <!-- View Contact Profile Modal -->
+  <div id="viewProfileModal" class="hidden fixed inset-0 z-50 modal-overlay flex items-center justify-center p-4" onclick="if(event.target===this) closeModal('viewProfileModal')">
+    <div class="bg-chat-surface rounded-2xl p-5 w-full max-w-sm border border-chat-border text-center animate-fade-in" onclick="event.stopPropagation()">
+      <img id="viewProfileImg" src="" alt="" class="w-20 h-20 rounded-full mx-auto mb-3 object-cover border-2 border-chat-accent">
+      <h3 id="viewProfileUsername" class="text-lg font-bold text-white"></h3>
+      <p id="viewProfileBio" class="text-chat-text text-sm mt-2"></p>
+      <button onclick="closeModal('viewProfileModal')" class="w-full text-chat-muted hover:text-white py-2 transition-colors text-sm mt-4">Close</button>
+    </div>
+  </div>
+  
+  <!-- Admin Panel Modal -->
+  <div id="adminPanel" class="hidden fixed inset-0 z-50 bg-black/95 flex flex-col" onclick="if(event.target===this) closeAdminPanel()">
+    <div class="bg-chat-surface w-full h-full flex flex-col" onclick="event.stopPropagation()">
+      <div class="safe-top p-4 border-b border-chat-border flex items-center justify-between">
+        <h2 class="text-lg font-bold text-white"><i class="fas fa-shield-alt text-chat-accent mr-2"></i>Admin</h2>
+        <button onclick="closeAdminPanel()" class="text-chat-muted hover:text-white text-xl p-1">&times;</button>
       </div>
-      
-      <!-- Admin Tabs -->
-      <div class="flex border-b border-wa-light/20">
-        <button onclick="switchAdminTab('users')" id="tabUsers" class="admin-tab flex-1 py-3 text-center text-sm text-wa-green border-b-2 border-wa-green font-medium">
-          <i class="fas fa-users mr-1"></i>Users
-        </button>
-        <button onclick="switchAdminTab('gifts')" id="tabGifts" class="admin-tab flex-1 py-3 text-center text-sm text-gray-400 font-medium">
-          <i class="fas fa-gift mr-1"></i>Send Gifts
-        </button>
+      <div class="flex border-b border-chat-border">
+        <button onclick="switchAdminTab('users')" id="tabUsers" class="admin-tab flex-1 py-3 text-center text-xs font-semibold text-chat-accent border-b-2 border-chat-accent">Users</button>
+        <button onclick="switchAdminTab('gifts')" id="tabGifts" class="admin-tab flex-1 py-3 text-center text-xs font-semibold text-chat-muted">Gifts</button>
       </div>
-      
-      <!-- Users Tab -->
-      <div id="adminUsersTab" class="flex-1 overflow-y-auto p-4">
-        <div id="adminUsersList" class="space-y-3">
-          <p class="text-gray-500 text-center py-8">Loading users...</p>
-        </div>
-      </div>
-      
-      <!-- Gifts Tab -->
-      <div id="adminGiftsTab" class="hidden flex-1 overflow-y-auto p-4">
-        <div class="space-y-4">
-          <div>
-            <label class="text-gray-300 text-sm block mb-1">Select User</label>
-            <select id="giftUserSelect" class="w-full bg-wa-light text-white rounded-lg px-3 py-2 text-sm focus:outline-none">
-              <option value="">Select user...</option>
-            </select>
-          </div>
-          <div>
-            <label class="text-gray-300 text-sm block mb-1">Gift Type</label>
-            <select id="giftType" class="w-full bg-wa-light text-white rounded-lg px-3 py-2 text-sm focus:outline-none">
-              <option value="banner">Exclusive Profile Banner</option>
-              <option value="avatar">Premium Avatar</option>
-              <option value="badge">Verified Badge</option>
-            </select>
-          </div>
-          <div>
-            <label class="text-gray-300 text-sm block mb-1">Gift URL/Code</label>
-            <input type="text" id="giftUrl" placeholder="URL or code for the gift" class="w-full bg-wa-light text-white rounded-lg px-3 py-2 text-sm focus:outline-none">
-          </div>
-          <button onclick="sendGift()" class="w-full bg-wa-green hover:bg-wa-teal text-white py-3 rounded-lg font-medium transition-all">
-            <i class="fas fa-gift mr-2"></i>Send Gift
-          </button>
-        </div>
-        <div class="mt-6">
-          <h4 class="text-white font-medium mb-3">Recent Gifts</h4>
-          <div id="recentGifts" class="space-y-2">
-            <p class="text-gray-500 text-sm">No gifts sent yet</p>
-          </div>
-        </div>
+      <div id="adminUsersTab" class="flex-1 overflow-y-auto p-3"><p class="text-chat-muted text-xs text-center py-8">Loading...</p></div>
+      <div id="adminGiftsTab" class="hidden flex-1 overflow-y-auto p-3 space-y-3">
+        <select id="giftUserSelect" class="w-full bg-chat-panel border border-chat-border text-white rounded-lg px-3 py-2 text-xs">
+          <option value="">Select user...</option>
+        </select>
+        <select id="giftType" class="w-full bg-chat-panel border border-chat-border text-white rounded-lg px-3 py-2 text-xs">
+          <option value="banner">Profile Banner</option>
+          <option value="avatar">Premium Avatar</option>
+          <option value="badge">Verified Badge</option>
+        </select>
+        <input type="text" id="giftUrl" placeholder="Gift URL" class="w-full bg-chat-panel border border-chat-border text-white rounded-lg px-3 py-2 text-xs">
+        <button onclick="sendGift()" class="w-full bg-chat-accent text-white py-2.5 rounded-lg font-medium text-xs active:scale-95">Send Gift</button>
       </div>
     </div>
   </div>
   
-  <!-- ============ TOAST ============ -->
-  <div id="toast" class="fixed top-4 right-4 z-[100] transform translate-x-full opacity-0 transition-all duration-300">
-    <div class="bg-wa-panel border border-wa-light/30 text-white px-5 py-3 rounded-xl shadow-2xl flex items-center gap-3 max-w-sm">
-      <i id="toastIcon" class="text-wa-green"></i>
-      <span id="toastMessage" class="text-sm"></span>
+  <!-- Toast -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] transform -translate-y-24 opacity-0 transition-all duration-300">
+    <div class="bg-chat-panel border border-chat-border text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2">
+      <i id="toastIcon" class="text-chat-green text-sm"></i>
+      <span id="toastMessage" class="text-xs"></span>
     </div>
   </div>
 
-  <!-- ============ FIREBASE & APP LOGIC ============ -->
+  <!-- ============ SCRIPTS ============ -->
   <script type="module">
-    // ===== FIREBASE IMPORTS =====
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js';
-    import { 
-      getAuth, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged 
-    } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js';
-    import { 
-      getFirestore, collection, doc, setDoc, getDoc, getDocs, updateDoc, 
-      query, where, orderBy, limit, onSnapshot, serverTimestamp, increment, addDoc, deleteDoc, arrayUnion
-    } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
+    import { getAuth, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js';
+    import { getFirestore, collection, doc, setDoc, getDoc, getDocs, updateDoc, query, where, orderBy, limit, onSnapshot, serverTimestamp, arrayUnion, arrayRemove, addDoc } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
     
-    // ===== FIREBASE CONFIG (REPLACE WITH YOUR OWN) =====
     const firebaseConfig = {
       apiKey: "AIzaSyBGLGHEBT0EqqzJz7FRXJeUvjVWNweGUS8",
       authDomain: "influence-26e54.firebaseapp.com",
       projectId: "influence-26e54",
       storageBucket: "influence-26e54.firebasestorage.app",
       messagingSenderId: "226542435892",
-      appId: "1:226542435892:web:90df8c9154101cfce6d461",
-      measurementId: "G-H58TJVF34B"
+      appId: "1:226542435892:web:90df8c9154101cfce6d461"
     };
     
-    // ===== INITIALIZE FIREBASE =====
+    const ADMIN_EMAIL = 'aryanraj728209jio@gmail.com';
+    const ENCRYPTION_KEY = 'ChatterSecureKey2024!@#$%^&*()';
+    
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
     
-    // ===== ENCRYPTION KEY (In production, use per-conversation keys) =====
-    const ENCRYPTION_KEY = 'ChatterSecretKey2024!@#$';
+    let currentUser = null, currentUserData = null;
+    let activeChatId = null, activeContact = null;
+    let unsubMessages = null, unsubTyping = null;
+    let isAdmin = false, typingTimer = null;
     
-    // ===== GLOBAL STATE =====
-    let currentUser = null;
-    let currentUserData = null;
-    let activeChatId = null;
-    let activeChatUser = null;
-    let unsubscribeMessages = null;
-    let unsubscribeTyping = null;
-    let isAdmin = false;
-    
-    // ===== TOAST HELPER =====
-    function showToast(message, type = 'success') {
-      const toast = document.getElementById('toast');
-      const icon = document.getElementById('toastIcon');
-      const msg = document.getElementById('toastMessage');
-      
-      icon.className = type === 'success' ? 'fas fa-check-circle text-wa-green' : 'fas fa-exclamation-circle text-red-400';
-      msg.textContent = message;
-      
-      toast.classList.remove('translate-x-full', 'opacity-0');
-      toast.classList.add('translate-x-0', 'opacity-100');
-      
-      clearTimeout(window._toastTimeout);
-      window._toastTimeout = setTimeout(() => {
-        toast.classList.add('translate-x-full', 'opacity-0');
-        toast.classList.remove('translate-x-0', 'opacity-100');
-      }, 3000);
+    // ===== HELPERS =====
+    function showToast(msg, type = 'success') {
+      const t = document.getElementById('toast');
+      document.getElementById('toastIcon').className = type === 'success' ? 'fas fa-check-circle text-chat-green' : 'fas fa-exclamation-circle text-red-400';
+      document.getElementById('toastMessage').textContent = msg;
+      t.classList.remove('-translate-y-24', 'opacity-0');
+      t.classList.add('translate-y-0', 'opacity-100');
+      clearTimeout(window._tt);
+      window._tt = setTimeout(() => { t.classList.add('-translate-y-24', 'opacity-0'); t.classList.remove('translate-y-0', 'opacity-100'); }, 2500);
     }
     
-    // ===== MODAL HELPERS =====
     function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
     
-    // ===== ENCRYPTION FUNCTIONS =====
-    function encryptMessage(text) {
-      return CryptoJS.AES.encrypt(text, ENCRYPTION_KEY).toString();
+    function encrypt(text) { return CryptoJS.AES.encrypt(text, ENCRYPTION_KEY).toString(); }
+    function decrypt(cipher) {
+      try { return CryptoJS.AES.decrypt(cipher, ENCRYPTION_KEY).toString(CryptoJS.enc.Utf8); }
+      catch(e) { return '[encrypted]'; }
     }
     
-    function decryptMessage(ciphertext) {
-      try {
-        const bytes = CryptoJS.AES.decrypt(ciphertext, ENCRYPTION_KEY);
-        return bytes.toString(CryptoJS.enc.Utf8);
-      } catch (e) {
-        return '[Encrypted message]';
-      }
+    function formatTime(ts) {
+      if (!ts) return '';
+      const d = ts?.toDate ? ts.toDate() : new Date(ts);
+      const now = new Date();
+      const diff = now - d;
+      if (diff < 60000) return 'now';
+      if (diff < 3600000) return Math.floor(diff/60000) + 'm';
+      if (diff < 86400000) return d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+      return d.toLocaleDateString([], {month:'short',day:'numeric'});
     }
     
-    // ===== AUTH FUNCTIONS =====
-    document.getElementById('googleLoginBtn').addEventListener('click', async () => {
-      try {
-        const result = await signInWithPopup(auth, new GoogleAuthProvider());
-        const user = result.user;
-        
-        // Check if user document exists
-        const userDoc = await getDoc(doc(db, 'users', user.uid));
-        
-        if (!userDoc.exists()) {
-          // New user - show username setup
-          document.getElementById('authScreen').classList.add('hidden');
-          document.getElementById('usernameScreen').classList.remove('hidden');
+    function switchScreen(showId, hideIds = []) {
+      const allScreens = ['authScreen', 'usernameScreen', 'contactsScreen', 'chatScreen'];
+      allScreens.forEach(id => {
+        const el = document.getElementById(id);
+        if (id === showId) {
+          el.classList.remove('screen-hidden-left', 'screen-hidden-right');
+          el.classList.add('screen-visible');
         } else {
-          // Existing user - check if banned
-          const data = userDoc.data();
-          if (data.isBanned) {
-            showToast('Your account has been banned. Contact admin.', 'error');
-            await signOut(auth);
-            return;
-          }
-          // Proceed to main app
-          await loadMainApp(user);
-        }
-      } catch (error) {
-        console.error('Login error:', error);
-        showToast('Login failed', 'error');
-      }
-    });
-    
-    // Save username
-    document.getElementById('saveUsernameBtn').addEventListener('click', async () => {
-      const username = document.getElementById('usernameInput').value.trim().toLowerCase();
-      const errorEl = document.getElementById('usernameError');
-      
-      if (!username || username.length < 3) {
-        errorEl.textContent = 'Username must be at least 3 characters';
-        errorEl.classList.remove('hidden');
-        return;
-      }
-      
-      if (!/^[a-z0-9_]+$/.test(username)) {
-        errorEl.textContent = 'Only letters, numbers, and underscores allowed';
-        errorEl.classList.remove('hidden');
-        return;
-      }
-      
-      try {
-        // Check if username is taken
-        const q = query(collection(db, 'users'), where('username', '==', username));
-        const snapshot = await getDocs(q);
-        
-        if (!snapshot.empty) {
-          errorEl.textContent = 'Username already taken';
-          errorEl.classList.remove('hidden');
-          return;
-        }
-        
-        // Create user document
-        await setDoc(doc(db, 'users', auth.currentUser.uid), {
-          uid: auth.currentUser.uid,
-          email: auth.currentUser.email,
-          displayName: auth.currentUser.displayName,
-          photoURL: auth.currentUser.photoURL || '',
-          username: username,
-          bio: '',
-          contacts: [],
-          isBanned: false,
-          isAdmin: false,
-          gifts: [],
-          createdAt: serverTimestamp()
-        });
-        
-        showToast('Username set successfully!');
-        document.getElementById('usernameScreen').classList.add('hidden');
-        await loadMainApp(auth.currentUser);
-      } catch (error) {
-        console.error('Save username error:', error);
-        showToast('Failed to save username', 'error');
-      }
-    });
-    
-    // Load main app
-    async function loadMainApp(user) {
-      currentUser = user;
-      
-      const userDoc = await getDoc(doc(db, 'users', user.uid));
-      if (!userDoc.exists()) {
-        showToast('User data not found', 'error');
-        return;
-      }
-      
-      currentUserData = userDoc.data();
-      isAdmin = currentUserData.isAdmin || false;
-      
-      // Update UI
-      document.getElementById('authScreen').classList.add('hidden');
-      document.getElementById('usernameScreen').classList.add('hidden');
-      document.getElementById('mainApp').classList.remove('hidden');
-      
-      // Set sidebar avatar
-      document.getElementById('sidebarAvatar').src = currentUserData.photoURL || 
-        `https://ui-avatars.com/api/?name=${encodeURIComponent(currentUserData.displayName)}&background=00a884&color=fff`;
-      
-      // Show admin button if admin
-      if (isAdmin) {
-        document.getElementById('adminBtn').classList.remove('hidden');
-      }
-      
-      // Load contacts
-      await loadContacts();
-      
-      // Listen for real-time updates to user data
-      onSnapshot(doc(db, 'users', user.uid), (snapshot) => {
-        if (snapshot.exists()) {
-          currentUserData = snapshot.data();
-          if (currentUserData.isBanned) {
-            showToast('You have been banned', 'error');
-            signOut(auth);
-          }
+          el.classList.add(id === 'chatScreen' && showId === 'contactsScreen' ? 'screen-hidden-right' : 'screen-hidden-left');
+          el.classList.remove('screen-visible');
         }
       });
     }
     
-    // Auth state observer
+    window.goBackToContacts = () => {
+      closeChat();
+      switchScreen('contactsScreen');
+    };
+    
+    // ===== AUTH =====
+    document.getElementById('googleLoginBtn').addEventListener('click', async () => {
+      try {
+        const result = await signInWithPopup(auth, new GoogleAuthProvider());
+        const user = result.user;
+        const userDoc = await getDoc(doc(db, 'users', user.uid));
+        if (!userDoc.exists()) {
+          switchScreen('usernameScreen', ['authScreen']);
+        } else {
+          const data = userDoc.data();
+          if (data.isBanned) { showToast('Account banned', 'error'); await signOut(auth); return; }
+          await loadMainApp(user);
+        }
+      } catch(e) { console.error(e); showToast('Login failed', 'error'); }
+    });
+    
+    document.getElementById('saveUsernameBtn').addEventListener('click', async () => {
+      const username = document.getElementById('usernameInput').value.trim().toLowerCase();
+      const errEl = document.getElementById('usernameError');
+      errEl.classList.add('hidden');
+      
+      if (username.length < 3 || !/^[a-z0-9_]+$/.test(username)) {
+        errEl.textContent = '3-20 chars, letters, numbers, underscore';
+        errEl.classList.remove('hidden'); return;
+      }
+      
+      const q = query(collection(db, 'users'), where('username', '==', username));
+      const snap = await getDocs(q);
+      if (!snap.empty) {
+        errEl.textContent = 'Username taken'; errEl.classList.remove('hidden'); return;
+      }
+      
+      // Use a default avatar instead of Google photo
+      const defaultAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(username)}&background=6366f1&color=fff&size=200`;
+      
+      await setDoc(doc(db, 'users', auth.currentUser.uid), {
+        uid: auth.currentUser.uid,
+        email: auth.currentUser.email,
+        username,
+        photoURL: defaultAvatar,
+        bio: '',
+        contacts: [],
+        blocked: [],
+        isBanned: false,
+        isAdmin: auth.currentUser.email === ADMIN_EMAIL,
+        gifts: [],
+        createdAt: serverTimestamp()
+      });
+      
+      showToast('Welcome to Chatter!');
+      await loadMainApp(auth.currentUser);
+    });
+    
+    async function loadMainApp(user) {
+      currentUser = user;
+      const snap = await getDoc(doc(db, 'users', user.uid));
+      if (!snap.exists()) return;
+      currentUserData = snap.data();
+      isAdmin = currentUserData.isAdmin || false;
+      
+      switchScreen('contactsScreen');
+      
+      document.getElementById('contactsAvatar').src = currentUserData.photoURL;
+      document.getElementById('contactsUsername').textContent = '@' + currentUserData.username;
+      
+      if (isAdmin) document.getElementById('adminBtn').classList.remove('hidden');
+      
+      await loadContacts();
+      listenNotifications();
+      
+      onSnapshot(doc(db, 'users', user.uid), (s) => {
+        if (s.exists()) {
+          currentUserData = s.data();
+          document.getElementById('contactsAvatar').src = currentUserData.photoURL;
+          if (currentUserData.isBanned) { showToast('Banned', 'error'); signOut(auth); }
+        }
+      });
+    }
+    
     onAuthStateChanged(auth, async (user) => {
       if (user) {
-        const userDoc = await getDoc(doc(db, 'users', user.uid));
-        if (userDoc.exists()) {
-          const data = userDoc.data();
-          if (!data.isBanned) {
-            await loadMainApp(user);
-          }
-        }
+        const snap = await getDoc(doc(db, 'users', user.uid));
+        if (snap.exists() && !snap.data().isBanned) await loadMainApp(user);
       } else {
-        // Reset to auth screen
-        document.getElementById('mainApp').classList.add('hidden');
-        document.getElementById('usernameScreen').classList.add('hidden');
-        document.getElementById('authScreen').classList.remove('hidden');
-        currentUser = null;
-        currentUserData = null;
+        switchScreen('authScreen');
+        currentUser = null; currentUserData = null;
       }
     });
     
-    // Logout
-    document.getElementById('logoutBtnMain').addEventListener('click', () => signOut(auth));
+    window.handleLogout = () => signOut(auth);
     
-    // ===== CONTACTS & CHAT LIST =====
+    // ===== CONTACTS =====
     async function loadContacts() {
-      const chatList = document.getElementById('chatList');
-      chatList.innerHTML = '<p class="text-center text-gray-500 py-4 text-sm">Loading...</p>';
+      const list = document.getElementById('contactsList');
+      list.innerHTML = '<p class="text-chat-muted text-xs text-center py-8">Loading...</p>';
       
-      try {
-        const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
-        const contacts = userDoc.data()?.contacts || [];
+      const contacts = currentUserData.contacts || [];
+      const blocked = currentUserData.blocked || [];
+      
+      if (contacts.length === 0) {
+        list.innerHTML = `<div class="text-center py-12"><i class="fas fa-user-plus text-3xl text-chat-muted mb-2"></i><p class="text-chat-muted text-xs">No contacts</p><p class="text-chat-muted text-xs mt-1">Tap + to add friends</p></div>`;
+        return;
+      }
+      
+      list.innerHTML = '';
+      for (const uid of contacts) {
+        const cDoc = await getDoc(doc(db, 'users', uid));
+        if (!cDoc.exists()) continue;
+        const c = cDoc.data();
+        if (blocked.includes(uid)) continue;
         
-        if (contacts.length === 0) {
-          chatList.innerHTML = `
-            <div class="text-center py-8">
-              <i class="fas fa-user-plus text-4xl text-gray-600 mb-3"></i>
-              <p class="text-gray-400 text-sm">No contacts yet</p>
-              <button onclick="showAddFriendModal()" class="text-wa-green text-sm mt-2 hover:underline">Add a friend</button>
-            </div>
-          `;
-          return;
-        }
-        
-        chatList.innerHTML = '';
-        
-        for (const contactUid of contacts) {
-          const contactDoc = await getDoc(doc(db, 'users', contactUid));
-          if (contactDoc.exists()) {
-            const contact = contactDoc.data();
-            const chatCard = document.createElement('div');
-            chatCard.className = 'flex items-center gap-3 p-3 hover:bg-wa-hover cursor-pointer border-b border-wa-light/10 transition-colors';
-            chatCard.onclick = () => openChat(contact);
-            chatCard.innerHTML = `
-              <div class="relative flex-shrink-0">
-                <img src="${contact.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(contact.displayName)}&background=00a884&color=fff`}" 
-                     class="w-12 h-12 rounded-full">
-                <span class="online-dot absolute bottom-0 right-0"></span>
-              </div>
-              <div class="flex-1 min-w-0">
-                <div class="flex justify-between items-center">
-                  <h4 class="text-white font-medium truncate">${contact.displayName}</h4>
-                  <span class="text-gray-500 text-xs">${contact.lastSeen || 'online'}</span>
-                </div>
-                <p class="text-gray-400 text-sm truncate">@${contact.username}</p>
-              </div>
-            `;
-            chatList.appendChild(chatCard);
-          }
-        }
-      } catch (error) {
-        console.error('Load contacts error:', error);
-        chatList.innerHTML = '<p class="text-center text-red-400 py-4 text-sm">Failed to load contacts</p>';
+        const div = document.createElement('div');
+        div.className = 'flex items-center gap-3 p-3 hover:bg-chat-hover active:bg-chat-hover cursor-pointer border-b border-chat-border/50 transition-colors';
+        div.onclick = () => openChat(c);
+        div.innerHTML = `
+          <div class="relative flex-shrink-0">
+            <img src="${c.photoURL}" class="w-11 h-11 rounded-full object-cover">
+            <span class="online-dot"></span>
+          </div>
+          <div class="flex-1 min-w-0">
+            <h4 class="text-white text-sm font-medium">@${c.username}</h4>
+            <p class="text-chat-muted text-xs truncate">${c.bio || 'Hey there! I am using Chatter'}</p>
+          </div>
+        `;
+        list.appendChild(div);
       }
     }
     
     // ===== ADD FRIEND =====
     window.showAddFriendModal = () => openModal('addFriendModal');
     
-    window.addFriend = async () => {
+    window.searchUser = async () => {
       const username = document.getElementById('friendUsernameInput').value.trim().toLowerCase();
+      const resultDiv = document.getElementById('searchResult');
+      if (!username) { showToast('Enter username', 'error'); return; }
+      if (username === currentUserData.username) { showToast('Cannot add yourself', 'error'); return; }
       
-      if (!username) {
-        showToast('Enter a username', 'error');
+      const q = query(collection(db, 'users'), where('username', '==', username));
+      const snap = await getDocs(q);
+      
+      if (snap.empty) {
+        resultDiv.classList.remove('hidden');
+        resultDiv.innerHTML = '<p class="text-chat-muted text-xs text-center py-2">User not found</p>';
         return;
       }
       
-      if (username === currentUserData.username) {
-        showToast('You cannot add yourself', 'error');
-        return;
-      }
+      const friend = snap.docs[0].data();
+      const alreadyContact = currentUserData.contacts?.includes(friend.uid);
       
-      try {
-        const q = query(collection(db, 'users'), where('username', '==', username));
-        const snapshot = await getDocs(q);
-        
-        if (snapshot.empty) {
-          showToast('User not found', 'error');
-          return;
-        }
-        
-        const friendDoc = snapshot.docs[0];
-        const friendData = friendDoc.data();
-        
-        // Check if already in contacts
-        if (currentUserData.contacts?.includes(friendData.uid)) {
-          showToast('Already in your contacts', 'error');
-          return;
-        }
-        
-        // Add to current user's contacts
-        await updateDoc(doc(db, 'users', currentUser.uid), {
-          contacts: arrayUnion(friendData.uid)
-        });
-        
-        // Add current user to friend's contacts
-        await updateDoc(doc(db, 'users', friendData.uid), {
-          contacts: arrayUnion(currentUser.uid)
-        });
-        
-        showToast(`${friendData.displayName} added to contacts!`);
-        closeModal('addFriendModal');
-        document.getElementById('friendUsernameInput').value = '';
-        await loadContacts();
-      } catch (error) {
-        console.error('Add friend error:', error);
-        showToast('Failed to add friend', 'error');
-      }
+      resultDiv.classList.remove('hidden');
+      resultDiv.innerHTML = `
+        <div class="bg-chat-panel rounded-xl p-3 flex items-center gap-3">
+          <img src="${friend.photoURL}" class="w-10 h-10 rounded-full object-cover">
+          <div class="flex-1 min-w-0">
+            <p class="text-white text-sm font-medium">@${friend.username}</p>
+            <p class="text-chat-muted text-xs">${friend.bio || ''}</p>
+          </div>
+          ${alreadyContact ? '<span class="text-chat-green text-xs font-medium">✓ Friends</span>' : 
+            `<button onclick="sendFriendRequest('${friend.uid}')" class="bg-chat-accent text-white px-3 py-1.5 rounded-lg text-xs font-medium active:scale-95">Add</button>`}
+        </div>
+      `;
     };
     
-    // ===== CHAT FUNCTIONS =====
+    window.sendFriendRequest = async (toUid) => {
+      await setDoc(doc(db, 'friendRequests', `${currentUser.uid}_${toUid}`), {
+        from: currentUser.uid,
+        fromUsername: currentUserData.username,
+        fromPhoto: currentUserData.photoURL,
+        to: toUid,
+        status: 'pending',
+        timestamp: serverTimestamp()
+      });
+      showToast('Request sent!');
+      closeModal('addFriendModal');
+      document.getElementById('friendUsernameInput').value = '';
+      document.getElementById('searchResult').classList.add('hidden');
+    };
+    
+    // ===== NOTIFICATIONS =====
+    function listenNotifications() {
+      const q = query(collection(db, 'friendRequests'), where('to', '==', currentUser.uid), where('status', '==', 'pending'));
+      onSnapshot(q, (snap) => {
+        const badge = document.getElementById('notifBadge');
+        const count = snap.size;
+        badge.textContent = count;
+        if (count > 0) badge.classList.remove('hidden');
+        else badge.classList.add('hidden');
+        loadNotifications();
+      });
+    }
+    
+    async function loadNotifications() {
+      const list = document.getElementById('notificationsList');
+      const q = query(collection(db, 'friendRequests'), where('to', '==', currentUser.uid), orderBy('timestamp', 'desc'), limit(20));
+      const snap = await getDocs(q);
+      
+      if (snap.empty) { list.innerHTML = '<p class="text-chat-muted text-xs text-center py-4">No requests</p>'; return; }
+      
+      list.innerHTML = '';
+      snap.forEach(d => {
+        const req = d.data();
+        const colors = { pending: 'text-yellow-400', accepted: 'text-chat-green', rejected: 'text-red-400' };
+        list.innerHTML += `
+          <div class="bg-chat-panel rounded-lg p-2 flex items-center gap-2 text-xs">
+            <img src="${req.fromPhoto}" class="w-8 h-8 rounded-full object-cover flex-shrink-0">
+            <div class="flex-1 min-w-0">
+              <p class="text-white font-medium">@${req.fromUsername}</p>
+              <p class="${colors[req.status]}">${req.status}</p>
+            </div>
+            ${req.status === 'pending' ? `
+              <button onclick="respondRequest('${d.id}', 'accepted')" class="bg-chat-green text-white w-7 h-7 rounded-full text-xs font-bold active:scale-90">✓</button>
+              <button onclick="respondRequest('${d.id}', 'rejected')" class="bg-chat-red text-white w-7 h-7 rounded-full text-xs font-bold active:scale-90">✕</button>
+            ` : ''}
+          </div>
+        `;
+      });
+    }
+    
+    window.respondRequest = async (reqId, status) => {
+      const ref = doc(db, 'friendRequests', reqId);
+      const snap = await getDoc(ref);
+      if (!snap.exists()) return;
+      const req = snap.data();
+      await updateDoc(ref, { status });
+      
+      if (status === 'accepted') {
+        await updateDoc(doc(db, 'users', currentUser.uid), { contacts: arrayUnion(req.from) });
+        await updateDoc(doc(db, 'users', req.from), { contacts: arrayUnion(currentUser.uid) });
+      }
+      showToast(status === 'accepted' ? 'Friend added!' : 'Rejected');
+      loadContacts();
+      loadNotifications();
+    };
+    
+    window.toggleNotifications = () => {
+      const panel = document.getElementById('notificationsPanel');
+      panel.classList.toggle('hidden');
+      if (!panel.classList.contains('hidden')) loadNotifications();
+    };
+    
+    // ===== CHAT =====
     window.openChat = async (contact) => {
-      activeChatUser = contact;
+      activeContact = contact;
       activeChatId = [currentUser.uid, contact.uid].sort().join('_');
       
-      document.getElementById('defaultChat').classList.add('hidden');
-      document.getElementById('activeChat').classList.remove('hidden');
-      document.getElementById('chatAvatar').src = contact.photoURL || 
-        `https://ui-avatars.com/api/?name=${encodeURIComponent(contact.displayName)}&background=00a884&color=fff`;
-      document.getElementById('chatName').textContent = contact.displayName;
+      switchScreen('chatScreen', ['contactsScreen']);
+      
+      document.getElementById('chatAvatar').src = contact.photoURL;
+      document.getElementById('chatName').textContent = '@' + contact.username;
       document.getElementById('chatStatus').textContent = 'online';
-      document.getElementById('messagesContainer').innerHTML = `
-        <p class="text-center text-gray-500 text-xs py-4">
-          <i class="fas fa-lock mr-1"></i>Messages are end-to-end encrypted
-        </p>
-      `;
+      document.getElementById('blockBtnText').textContent = (currentUserData.blocked || []).includes(contact.uid) ? 'Unblock' : 'Block';
       
-      // Unsubscribe from previous listeners
-      if (unsubscribeMessages) unsubscribeMessages();
-      if (unsubscribeTyping) unsubscribeTyping();
+      if (unsubMessages) unsubMessages();
+      if (unsubTyping) unsubTyping();
       
-      // Listen for messages
-      const messagesRef = collection(db, 'chats', activeChatId, 'messages');
-      const q = query(messagesRef, orderBy('timestamp', 'asc'), limit(50));
+      const container = document.getElementById('messagesContainer');
+      container.innerHTML = '<p class="text-center text-chat-muted text-xs py-4"><i class="fas fa-lock mr-1"></i>End-to-end encrypted</p>';
       
-      unsubscribeMessages = onSnapshot(q, (snapshot) => {
-        const container = document.getElementById('messagesContainer');
-        container.innerHTML = `
-          <p class="text-center text-gray-500 text-xs py-4">
-            <i class="fas fa-lock mr-1"></i>Messages are end-to-end encrypted
-          </p>
-        `;
-        
-        snapshot.forEach((doc) => {
-          const msg = doc.data();
-          const decryptedText = decryptMessage(msg.text);
-          const isSent = msg.senderId === currentUser.uid;
-          
-          const msgEl = document.createElement('div');
-          msgEl.className = `flex ${isSent ? 'justify-end' : 'justify-start'} mb-1`;
-          msgEl.innerHTML = `
-            <div class="max-w-[70%] ${isSent ? 'message-sent' : 'message-received'} px-3 py-2 text-white text-sm">
-              <p>${decryptedText}</p>
+      const msgQ = query(collection(db, 'chats', activeChatId, 'messages'), orderBy('timestamp', 'asc'), limit(50));
+      unsubMessages = onSnapshot(msgQ, (snap) => {
+        container.innerHTML = '<p class="text-center text-chat-muted text-xs py-2"><i class="fas fa-lock mr-1"></i>Encrypted</p>';
+        snap.forEach(d => {
+          const m = d.data();
+          const isSent = m.senderId === currentUser.uid;
+          const div = document.createElement('div');
+          div.className = `flex ${isSent ? 'justify-end' : 'justify-start'} mb-1`;
+          div.innerHTML = `
+            <div class="max-w-[80%] ${isSent ? 'msg-sent' : 'msg-received'} px-3 py-2 text-white text-sm">
+              <p class="break-words">${decrypt(m.text)}</p>
               <div class="flex items-center justify-end gap-1 mt-1">
-                <span class="text-[10px] text-gray-300">${formatTime(msg.timestamp)}</span>
-                ${isSent ? `<i class="fas fa-check${msg.read ? '-double tick-blue' : ''} text-[10px]"></i>` : ''}
+                <span class="text-[10px] opacity-70">${formatTime(m.timestamp)}</span>
+                ${isSent ? `<i class="fas fa-check${m.read ? '-double text-blue-300' : ' opacity-50'} text-[10px]"></i>` : ''}
               </div>
             </div>
           `;
-          container.appendChild(msgEl);
+          container.appendChild(div);
         });
-        
         container.scrollTop = container.scrollHeight;
       });
       
-      // Listen for typing indicator
       const typingRef = doc(db, 'chats', activeChatId, 'typing', contact.uid);
-      unsubscribeTyping = onSnapshot(typingRef, (snapshot) => {
-        const typingIndicator = document.getElementById('typingIndicator');
-        if (snapshot.exists() && snapshot.data().isTyping) {
-          typingIndicator.classList.remove('hidden');
+      unsubTyping = onSnapshot(typingRef, (snap) => {
+        const indicator = document.getElementById('typingIndicator');
+        if (snap.exists() && snap.data().isTyping === true) {
+          indicator.classList.remove('hidden');
         } else {
-          typingIndicator.classList.add('hidden');
+          indicator.classList.add('hidden');
         }
       });
       
-      // Focus message input
       document.getElementById('messageInput').focus();
     };
     
     window.sendMessage = async () => {
       const input = document.getElementById('messageInput');
       const text = input.value.trim();
-      
       if (!text || !activeChatId) return;
-      
-      const encryptedText = encryptMessage(text);
-      
-      try {
-        await addDoc(collection(db, 'chats', activeChatId, 'messages'), {
-          senderId: currentUser.uid,
-          text: encryptedText,
-          read: false,
-          timestamp: serverTimestamp()
-        });
-        
-        input.value = '';
-      } catch (error) {
-        console.error('Send message error:', error);
-        showToast('Failed to send message', 'error');
-      }
+      input.value = '';
+      await setDoc(doc(db, 'chats', activeChatId, 'typing', currentUser.uid), { isTyping: false });
+      await addDoc(collection(db, 'chats', activeChatId, 'messages'), {
+        senderId: currentUser.uid,
+        text: encrypt(text),
+        read: false,
+        timestamp: serverTimestamp()
+      });
     };
     
-    window.closeChat = () => {
-      activeChatId = null;
-      activeChatUser = null;
-      if (unsubscribeMessages) unsubscribeMessages();
-      if (unsubscribeTyping) unsubscribeTyping();
-      document.getElementById('defaultChat').classList.remove('hidden');
-      document.getElementById('activeChat').classList.add('hidden');
-    };
-    
-    // Typing indicator
     document.getElementById('messageInput').addEventListener('input', async () => {
       if (!activeChatId) return;
       const isTyping = document.getElementById('messageInput').value.length > 0;
-      
-      try {
-        await setDoc(doc(db, 'chats', activeChatId, 'typing', currentUser.uid), {
-          isTyping
-        }, { merge: true });
-      } catch (e) {}
+      clearTimeout(typingTimer);
+      await setDoc(doc(db, 'chats', activeChatId, 'typing', currentUser.uid), { isTyping }, { merge: true });
+      if (isTyping) {
+        typingTimer = setTimeout(async () => {
+          await setDoc(doc(db, 'chats', activeChatId, 'typing', currentUser.uid), { isTyping: false }, { merge: true });
+        }, 2000);
+      }
     });
+    
+    function closeChat() {
+      activeChatId = null; activeContact = null;
+      if (unsubMessages) unsubMessages();
+      if (unsubTyping) unsubTyping();
+      document.getElementById('chatMenu').classList.add('hidden');
+    }
+    
+    window.toggleChatMenu = (e) => {
+      e.stopPropagation();
+      document.getElementById('chatMenu').classList.toggle('hidden');
+    };
+    
+    document.addEventListener('click', () => document.getElementById('chatMenu').classList.add('hidden'));
+    
+    window.viewContactProfile = () => {
+      if (!activeContact) return;
+      document.getElementById('viewProfileImg').src = activeContact.photoURL;
+      document.getElementById('viewProfileUsername').textContent = '@' + activeContact.username;
+      document.getElementById('viewProfileBio').textContent = activeContact.bio || 'No bio yet';
+      openModal('viewProfileModal');
+      document.getElementById('chatMenu').classList.add('hidden');
+    };
+    
+    window.blockContact = async () => {
+      if (!activeContact) return;
+      const blocked = currentUserData.blocked || [];
+      const isBlocked = blocked.includes(activeContact.uid);
+      
+      if (isBlocked) {
+        await updateDoc(doc(db, 'users', currentUser.uid), { blocked: arrayRemove(activeContact.uid) });
+        showToast('Unblocked');
+      } else {
+        await updateDoc(doc(db, 'users', currentUser.uid), { blocked: arrayUnion(activeContact.uid) });
+        await updateDoc(doc(db, 'users', currentUser.uid), { contacts: arrayRemove(activeContact.uid) });
+        showToast('Blocked');
+      }
+      document.getElementById('blockBtnText').textContent = isBlocked ? 'Block' : 'Unblock';
+      closeChat();
+      goBackToContacts();
+      loadContacts();
+    };
+    
+    window.unfriendContact = async () => {
+      if (!activeContact) return;
+      await updateDoc(doc(db, 'users', currentUser.uid), { contacts: arrayRemove(activeContact.uid) });
+      await updateDoc(doc(db, 'users', activeContact.uid), { contacts: arrayRemove(currentUser.uid) });
+      showToast('Unfriended');
+      closeChat();
+      goBackToContacts();
+      loadContacts();
+    };
     
     // ===== PROFILE =====
     window.showProfileModal = () => {
-      document.getElementById('profileAvatar').src = currentUserData.photoURL || 
-        `https://ui-avatars.com/api/?name=${encodeURIComponent(currentUserData.displayName)}&background=00a884&color=fff`;
-      document.getElementById('profileName').textContent = currentUserData.displayName;
-      document.getElementById('profileUsername').textContent = '@' + currentUserData.username;
+      document.getElementById('profileAvatarImg').src = currentUserData.photoURL;
+      document.getElementById('profileUsernameText').textContent = '@' + currentUserData.username;
       document.getElementById('profileAvatarInput').value = currentUserData.photoURL || '';
       document.getElementById('profileBioInput').value = currentUserData.bio || '';
       openModal('profileModal');
@@ -838,201 +857,111 @@
       const photoURL = document.getElementById('profileAvatarInput').value.trim();
       const bio = document.getElementById('profileBioInput').value.trim();
       
-      try {
-        await updateDoc(doc(db, 'users', currentUser.uid), {
-          photoURL: photoURL || currentUserData.photoURL,
-          bio: bio
-        });
-        
-        showToast('Profile updated!');
-        closeModal('profileModal');
-        document.getElementById('sidebarAvatar').src = photoURL || currentUserData.photoURL || 
-          `https://ui-avatars.com/api/?name=${encodeURIComponent(currentUserData.displayName)}&background=00a884&color=fff`;
-      } catch (error) {
-        showToast('Failed to update profile', 'error');
+      const newPhotoURL = photoURL || currentUserData.photoURL;
+      
+      await updateDoc(doc(db, 'users', currentUser.uid), { photoURL: newPhotoURL, bio });
+      showToast('Profile updated!');
+      closeModal('profileModal');
+      
+      document.getElementById('contactsAvatar').src = newPhotoURL;
+      if (activeContact) {
+        document.getElementById('chatAvatar').src = newPhotoURL;
       }
     };
     
-    // ===== ADMIN PANEL =====
-    window.showAdminPanel = () => {
-      if (!isAdmin) return;
-      document.getElementById('adminPanel').classList.remove('hidden');
-      loadAdminUsers();
-    };
-    
-    window.closeAdminPanel = () => {
-      document.getElementById('adminPanel').classList.add('hidden');
-    };
+    // ===== ADMIN =====
+    window.showAdminPanel = () => { if (isAdmin) { openModal('adminPanel'); loadAdminUsers(); } };
+    window.closeAdminPanel = () => closeModal('adminPanel');
     
     window.switchAdminTab = (tab) => {
-      document.querySelectorAll('.admin-tab').forEach(t => {
-        t.classList.remove('text-wa-green', 'border-wa-green', 'border-b-2');
-        t.classList.add('text-gray-400');
-      });
-      
-      document.getElementById(`tab${tab.charAt(0).toUpperCase() + tab.slice(1)}`).classList.add('text-wa-green', 'border-wa-green', 'border-b-2');
-      
-      document.getElementById('adminUsersTab').classList.add('hidden');
-      document.getElementById('adminGiftsTab').classList.add('hidden');
-      
-      if (tab === 'users') {
-        document.getElementById('adminUsersTab').classList.remove('hidden');
-        loadAdminUsers();
-      } else {
-        document.getElementById('adminGiftsTab').classList.remove('hidden');
-        loadGiftUsers();
-        loadRecentGifts();
-      }
+      document.querySelectorAll('.admin-tab').forEach(t => { t.classList.remove('text-chat-accent', 'border-chat-accent', 'border-b-2'); t.classList.add('text-chat-muted'); });
+      document.getElementById(`tab${tab.charAt(0).toUpperCase() + tab.slice(1)}`).classList.add('text-chat-accent', 'border-chat-accent', 'border-b-2');
+      document.getElementById('adminUsersTab').classList.toggle('hidden', tab !== 'users');
+      document.getElementById('adminGiftsTab').classList.toggle('hidden', tab !== 'gifts');
+      if (tab === 'users') loadAdminUsers();
+      if (tab === 'gifts') loadGiftUsers();
     };
     
     async function loadAdminUsers() {
-      const container = document.getElementById('adminUsersList');
-      container.innerHTML = '<p class="text-gray-500 text-center py-4">Loading...</p>';
-      
-      try {
-        const snapshot = await getDocs(collection(db, 'users'));
-        container.innerHTML = '';
-        
-        snapshot.forEach((doc) => {
-          const user = doc.data();
-          const card = document.createElement('div');
-          card.className = 'flex items-center gap-3 p-3 bg-wa-panel rounded-lg border border-wa-light/10';
-          card.innerHTML = `
-            <img src="${user.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.displayName)}&background=00a884&color=fff`}" 
-                 class="w-10 h-10 rounded-full">
+      const c = document.getElementById('adminUsersTab');
+      c.innerHTML = '<p class="text-chat-muted text-xs text-center py-4">Loading...</p>';
+      const snap = await getDocs(collection(db, 'users'));
+      c.innerHTML = '';
+      snap.forEach(d => {
+        const u = d.data();
+        c.innerHTML += `
+          <div class="bg-chat-panel rounded-xl p-3 flex items-center gap-3 text-xs border border-chat-border/50 mb-2">
+            <img src="${u.photoURL}" class="w-9 h-9 rounded-full object-cover flex-shrink-0">
             <div class="flex-1 min-w-0">
-              <p class="text-white text-sm font-medium truncate">${user.displayName}</p>
-              <p class="text-gray-400 text-xs">@${user.username} • ${user.email}</p>
+              <p class="text-white font-medium">@${u.username} ${u.isAdmin ? '<span class="text-chat-accent">(Admin)</span>' : ''}</p>
+              <p class="text-chat-muted text-xs truncate">${u.email}</p>
             </div>
-            <div class="flex gap-2">
-              <button onclick="toggleBan('${user.uid}', ${!user.isBanned})" 
-                      class="px-3 py-1.5 rounded-lg text-xs font-medium ${user.isBanned ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700'} text-white transition-colors">
-                ${user.isBanned ? 'Unban' : 'Ban'}
-              </button>
-            </div>
-          `;
-          container.appendChild(card);
-        });
-      } catch (error) {
-        container.innerHTML = '<p class="text-red-400 text-center py-4">Failed to load users</p>';
-      }
+            <button onclick="adminToggleBan('${u.uid}', ${!u.isBanned})" class="px-3 py-1.5 rounded-lg text-xs font-medium ${u.isBanned ? 'bg-chat-green' : 'bg-chat-red'} text-white active:scale-90">
+              ${u.isBanned ? 'Unban' : 'Ban'}
+            </button>
+          </div>
+        `;
+      });
     }
     
-    window.toggleBan = async (uid, shouldBan) => {
-      try {
-        await updateDoc(doc(db, 'users', uid), {
-          isBanned: shouldBan
-        });
-        showToast(shouldBan ? 'User banned' : 'User unbanned');
-        loadAdminUsers();
-      } catch (error) {
-        showToast('Failed to update user', 'error');
-      }
+    window.adminToggleBan = async (uid, ban) => {
+      await updateDoc(doc(db, 'users', uid), { isBanned: ban });
+      showToast(ban ? 'Banned' : 'Unbanned');
+      loadAdminUsers();
     };
     
     async function loadGiftUsers() {
-      const select = document.getElementById('giftUserSelect');
-      select.innerHTML = '<option value="">Select user...</option>';
-      
-      try {
-        const snapshot = await getDocs(collection(db, 'users'));
-        snapshot.forEach((doc) => {
-          const user = doc.data();
-          if (!user.isBanned) {
-            select.innerHTML += `<option value="${user.uid}">${user.displayName} (@${user.username})</option>`;
-          }
-        });
-      } catch (error) {
-        console.error('Load gift users error:', error);
-      }
+      const s = document.getElementById('giftUserSelect');
+      s.innerHTML = '<option value="">Select user...</option>';
+      const snap = await getDocs(collection(db, 'users'));
+      snap.forEach(d => {
+        const u = d.data();
+        if (!u.isBanned) s.innerHTML += `<option value="${u.uid}">@${u.username}</option>`;
+      });
     }
     
     window.sendGift = async () => {
-      const userId = document.getElementById('giftUserSelect').value;
-      const giftType = document.getElementById('giftType').value;
-      const giftUrl = document.getElementById('giftUrl').value.trim();
-      
-      if (!userId || !giftUrl) {
-        showToast('Please fill all fields', 'error');
-        return;
-      }
-      
-      try {
-        await addDoc(collection(db, 'gifts'), {
-          toUserId: userId,
-          fromAdmin: currentUser.uid,
-          giftType,
-          giftUrl,
-          timestamp: serverTimestamp()
-        });
-        
-        // Add gift to user's gifts array
-        await updateDoc(doc(db, 'users', userId), {
-          gifts: arrayUnion({ type: giftType, url: giftUrl, timestamp: Date.now() })
-        });
-        
-        showToast('Gift sent successfully! 🎁');
-        document.getElementById('giftUrl').value = '';
-        loadRecentGifts();
-      } catch (error) {
-        showToast('Failed to send gift', 'error');
-      }
+      const uid = document.getElementById('giftUserSelect').value;
+      const type = document.getElementById('giftType').value;
+      const url = document.getElementById('giftUrl').value.trim();
+      if (!uid || !url) { showToast('Fill all fields', 'error'); return; }
+      await addDoc(collection(db, 'gifts'), { toUserId: uid, fromAdmin: currentUser.uid, giftType: type, giftUrl: url, timestamp: serverTimestamp() });
+      await updateDoc(doc(db, 'users', uid), { gifts: arrayUnion({ type, url, timestamp: Date.now() }) });
+      showToast('Gift sent! 🎁');
+      document.getElementById('giftUrl').value = '';
     };
     
-    async function loadRecentGifts() {
-      const container = document.getElementById('recentGifts');
-      container.innerHTML = '<p class="text-gray-500 text-sm">Loading...</p>';
-      
-      try {
-        const q = query(collection(db, 'gifts'), orderBy('timestamp', 'desc'), limit(10));
-        const snapshot = await getDocs(q);
-        container.innerHTML = '';
-        
-        snapshot.forEach((doc) => {
-          const gift = doc.data();
-          container.innerHTML += `
-            <div class="bg-wa-panel rounded-lg p-3 text-sm border border-wa-light/10">
-              <span class="text-wa-green">🎁 ${gift.giftType}</span>
-              <span class="text-gray-400 ml-2">to User ID: ${gift.toUserId.substring(0, 8)}...</span>
-              <span class="text-gray-500 text-xs ml-2">${formatTime(gift.timestamp)}</span>
-            </div>
-          `;
-        });
-        
-        if (snapshot.empty) {
-          container.innerHTML = '<p class="text-gray-500 text-sm">No gifts sent yet</p>';
-        }
-      } catch (error) {
-        container.innerHTML = '<p class="text-red-400 text-sm">Failed to load gifts</p>';
-      }
-    }
+    // ===== SEARCH =====
+    document.getElementById('contactSearch').addEventListener('input', (e) => {
+      const term = e.target.value.toLowerCase();
+      document.querySelectorAll('#contactsList > div').forEach(el => {
+        const text = el.textContent?.toLowerCase() || '';
+        el.style.display = text.includes(term) ? '' : 'none';
+      });
+    });
     
-    // ===== HELPERS =====
-    function formatTime(timestamp) {
-      if (!timestamp) return '';
-      const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
-      const now = new Date();
-      const diff = now - date;
-      
-      if (diff < 60000) return 'Just now';
-      if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
-      if (diff < 86400000) return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      return date.toLocaleDateString();
-    }
-    
-    // ===== KEYBOARD SHORTCUTS =====
+    // ===== KEYBOARD =====
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        closeModal('addFriendModal');
-        closeModal('profileModal');
+        ['addFriendModal', 'profileModal', 'viewProfileModal'].forEach(closeModal);
         closeAdminPanel();
+        document.getElementById('chatMenu').classList.add('hidden');
+        document.getElementById('notificationsPanel').classList.add('hidden');
       }
     });
     
-    console.log('🚀 Chatter Ready!');
-    console.log('🔐 Encryption:', 'AES-256 via CryptoJS');
-    console.log('💾 Firestore:', firebaseConfig.projectId);
+    console.log('✅ Chatter Mobile v2.0 Ready');
+    console.log('© 2024 Chatter. All rights reserved by Aryan / UniversalGames.');
   </script>
+  
+  <!-- Animation for fade-in -->
+  <style>
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in { animation: fadeIn 0.25s ease-out; }
+  </style>
   
 </body>
 </html>
